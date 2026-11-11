@@ -51,6 +51,9 @@ class Kb : public QThread
 public:
     // USB model and serial number
     QString usbModel, usbSerial;
+    // Serial used for the settings path. Same as usbSerial, except for wireless devices connected through a dongle,
+    // which use the serial of the same device when it was last connected directly (see Kb::Kb)
+    QString settingsSerial;
     // Device information
     QStringList features;
 

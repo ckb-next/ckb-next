@@ -124,7 +124,7 @@ KbWidget::KbWidget(QWidget *parent, Kb *_device, XWindowDetector* windowDetector
 
         // Load the current device's layout from the settings
         QString layoutSettingsPath("Devices/%1");
-        CkbSettings settings(layoutSettingsPath.arg(device->usbSerial));
+        CkbSettings settings(layoutSettingsPath.arg(device->settingsSerial));
 
         QList<QPair<int, QString>> layoutnames = KeyMap::layoutNames(device->hwlayout);
 
@@ -480,7 +480,7 @@ void KbWidget::on_layoutBox_activated(int index){
     if(layout == device->getCurrentLayout())
         return;
     QString layoutSettingsPath("Devices/%1/hwLayout");
-    CkbSettings::set(layoutSettingsPath.arg(device->usbSerial), KeyMap::getLayout(layout));
+    CkbSettings::set(layoutSettingsPath.arg(device->settingsSerial), KeyMap::getLayout(layout));
     device->layout(layout, true);
 }
 

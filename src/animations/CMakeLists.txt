@@ -30,7 +30,7 @@
 
 add_custom_target(animations)
 
-foreach (animation IN ITEMS GRADIENT HEAT PINWHEEL RAIN RANDOM RIPPLE WAVE INVADERS LIFE SNAKE PIPE)
+foreach (animation IN ITEMS GRADIENT HEAT PINWHEEL RAIN RANDOM RIPPLE WAVE INVADERS LIFE SNAKE PIPE PLASMA)
   if (WITH_${animation})
     string(TOLOWER ${animation} animation)
     add_executable(${animation} ${animation}/main.c)
@@ -40,6 +40,7 @@ foreach (animation IN ITEMS GRADIENT HEAT PINWHEEL RAIN RANDOM RIPPLE WAVE INVAD
       ${animation}
         PRIVATE
           m
+          ${CMAKE_PROJECT_NAME}::UtHash
           ${CMAKE_PROJECT_NAME}::Animation)
 
     set_target_properties(
@@ -68,3 +69,5 @@ if (WITH_MVIZ)
   endif ()
 endif ()
 
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
+file(TOUCH "${CMAKE_BINARY_DIR}/bin/ckb_next_bin_build_dir_here")

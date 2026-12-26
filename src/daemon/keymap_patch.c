@@ -89,27 +89,56 @@ static const keypatch k70tklpatch[] = {
     {   1, "logo",      1, KEY_NONE },
 };
 
-static const keypatch SCIMITARpatch[] = {
-    { 210, "mouse4", -1, SCAN_MOUSE | BTN_SIDE },   // Back button
-    { 211, "mouse5", -1, SCAN_MOUSE | BTN_EXTRA },  // Forward button
-    { 213, "dpiup", -1, KEY_CORSAIR },
-    { 270, "dpidn",      2, SCAN_MOUSE },
-    { 271, "dpiup",    3, SCAN_MOUSE },
-    { 272, "thumb1",   4, SCAN_MOUSE },
-    { 273, "thumb2",  5, SCAN_MOUSE },
-    { 274, "thumb3",   6, SCAN_MOUSE },
-    { 275, "thumb4",    7, SCAN_MOUSE },
-    { 276, "thumb5",    8, SCAN_MOUSE },
-    { 277, "thumb6",    9, SCAN_MOUSE },
-    { 278, "thumb7",   10, SCAN_MOUSE },
-    { 279, "thumb8", (SCAN_MOUSE | BTN_SIDE) + 7, SCAN_MOUSE },
-    { 280, "thumb9", 12, SCAN_MOUSE },
-    { 281, "sniper", 13, SCAN_MOUSE }
-};
-
 static const keypatch k70propatch[] = {
     { 114, "lock",    114, KEY_CORSAIR },
     { 138, "logo",    138, KEY_NONE },
+};
+
+static const keypatch k70corergbpatch[] = {
+    { 124, "mr",         -1, KEY_CORSAIR },
+    { 127, "play",       -1, KEY_PLAY },
+    { 129, "ctrlwheelb", -1, KEY_CORSAIR },
+};
+
+static const keypatch scimitarbragipatch[] = {
+    { 237+20, "front",  LED_MOUSE + 2,     KEY_NONE },
+    { 238+20, "back",   LED_MOUSE,         KEY_NONE },
+    { 239+20, "dpi",    LED_MOUSE + 4,     KEY_NONE },
+    { 240+20, "wheel",  LED_MOUSE + 1,     KEY_NONE },
+    { 241+20, "thumb",  LED_MOUSE + 3,     KEY_NONE },
+};
+
+// Only has logo, side and DPI lighting. The purpose of the fourth zone is unknown.
+static const keypatch scimitarelitewlpatch[] = {
+    { 237+20, "back",   LED_MOUSE,         KEY_NONE },
+    { 238+20, "thumb",  LED_MOUSE + 1,     KEY_NONE },
+    { 239+20, "dpi",    LED_MOUSE + 2,     KEY_NONE },
+    { 240+20, NULL,     -1,                KEY_NONE }, // No wheel light
+    { 241+20, NULL,     -1,                KEY_NONE },
+};
+
+static const keypatch k95platinumxtpatch[] = {
+    // Shift the topbar LEDs by one compared to the K100 on the keymap
+    { 137, NULL,             -1, KEY_NONE },
+    { 138, "topbar1",       137, KEY_NONE },
+    { 139, "topbar2",       138, KEY_NONE },
+    { 140, "topbar3",       139, KEY_NONE },
+    { 141, "topbar4",       140, KEY_NONE },
+    { 142, "topbar5",       141, KEY_NONE },
+    { 143, "topbar6",       142, KEY_NONE },
+    { 144, "topbar7",       143, KEY_NONE },
+    { 145, "topbar8",       144, KEY_NONE },
+    { 146, "topbar9",       145, KEY_NONE },
+    { 147, "topbar10",      146, KEY_NONE },
+    { 148, "topbar11",      147, KEY_NONE },
+    { 149, "topbar12",      148, KEY_NONE },
+    { 150, "topbar13",      149, KEY_NONE },
+    { 151, "topbar14",      150, KEY_NONE },
+    { 152, "topbar15",      151, KEY_NONE },
+    { 153, "topbar16",      152, KEY_NONE },
+    { 154, "topbar17",      153, KEY_NONE },
+    { 155, "topbar18",      154, KEY_NONE },
+    { 156, "topbar19",      155, KEY_NONE },
 };
 
 #define ADD_PATCH(vendor, product, patch) \
@@ -122,7 +151,6 @@ static const keypatches mappatches[] = {
     ADD_PATCH(V_CORSAIR, P_M55_RGB_PRO,  m55patch),
     ADD_PATCH(V_CORSAIR, P_M95,          m95patch),
     ADD_PATCH(V_CORSAIR, P_IRONCLAW_W_U, icwpatch),
-    ADD_PATCH(V_CORSAIR, P_SCIMITAR_ELITE_W_U, SCIMITARpatch),
     ADD_PATCH(V_CORSAIR, P_HARPOON_WL_U, harpoonwlpatch),
     ADD_PATCH(V_CORSAIR, P_KATAR_PRO_XT, katarproxtpatch),
     ADD_PATCH(V_CORSAIR, P_KATAR_PRO,    katarproxtpatch),
@@ -137,7 +165,13 @@ static const keypatches mappatches[] = {
     ADD_PATCH(V_CORSAIR, P_K70_TKL,       k70tklpatch),
     ADD_PATCH(V_CORSAIR, P_K70_TKL_CHAMP_OPTIC, k70tklpatch),
     ADD_PATCH(V_CORSAIR, P_K70_PRO,       k70propatch),
-    ADD_PATCH(V_CORSAIR, P_K70_PRO_OPTIC, k70propatch)
+    ADD_PATCH(V_CORSAIR, P_K70_PRO_OPTIC, k70propatch),
+    ADD_PATCH(V_CORSAIR, P_K70_CORE_RGB, k70corergbpatch),
+    ADD_PATCH(V_CORSAIR, P_K70_CORE_RGB_2, k70corergbpatch),
+    ADD_PATCH(V_CORSAIR, P_K70_CORE_RGB_3, k70corergbpatch),
+    ADD_PATCH(V_CORSAIR, P_SCIMITAR_ELITE_BRAGI, scimitarbragipatch),
+    ADD_PATCH(V_CORSAIR, P_SCIMITAR_ELITE_W_U, scimitarelitewlpatch),
+    ADD_PATCH(V_CORSAIR, P_K95_PLATINUM_XT, k95platinumxtpatch),
 };
 
 #define KEYPATCHES_LEN sizeof(mappatches)/sizeof(*mappatches)
@@ -161,6 +195,8 @@ void patchkeys(usbdevice* kb){
         memcpy(kb->keymap, keymap_bragi, sizeof(keymap_bragi));
 
     // If it's a mouse, patch in profswitch
+    // This needs to be done after the bragi keymap patch
+    // as the position of profswitch differs
     if(IS_MOUSE_DEV(kb)){
 #define PROFSWITCH_M_IDX (MOUSE_BUTTON_FIRST + 24)
         int profswitch_kb_idx = -1;
@@ -179,6 +215,7 @@ void patchkeys(usbdevice* kb){
             kb->keymap[PROFSWITCH_M_IDX].name = kb->keymap[profswitch_kb_idx].name;
             kb->keymap[PROFSWITCH_M_IDX].led = -1;
             kb->keymap[PROFSWITCH_M_IDX].scan = KEY_CORSAIR;
+            // Clear the keyboard one
             CLEAR_KEYMAP_ENTRY(kb->keymap[profswitch_kb_idx]);
         }
     }
@@ -186,17 +223,24 @@ void patchkeys(usbdevice* kb){
     // Iterate through the patches for all devices
     for(size_t pos = 0; pos < KEYPATCHES_LEN; pos++){
         if(mappatches[pos].vendor == kb->vendor && mappatches[pos].product == kb->product){
+            // Iterate through the keys in the selected patch
             for(size_t i = 0; i < mappatches[pos].patchlen; i++){
                 const keypatch* curpatch = mappatches[pos].patch;
                 size_t idx = curpatch[i].idx;
                 kb->keymap[idx].name = curpatch[i].name;
                 kb->keymap[idx].led = curpatch[i].led;
                 kb->keymap[idx].scan = curpatch[i].scan;
+                // Now go through the full keymap so far and remove any entries that
+                // either the have same LED as what was patched in, or same name
                 for(size_t j = 0; j < sizeof(keymap)/sizeof(*keymap); j++){
+                    // Don't delete the freshly patched entry
                     if(j == idx)
                         continue;
+                    // Name first
                     if(kb->keymap[j].name && curpatch[i].name && !strcmp(kb->keymap[j].name, curpatch[i].name))
                         CLEAR_KEYMAP_ENTRY(kb->keymap[j]);
+                    // LED index
+                    // In this case, only reset the LED, as there's potential to break keybinds
                     if(kb->keymap[j].led >= 0 && curpatch[i].led >= 0 && kb->keymap[j].led == curpatch[i].led)
                         kb->keymap[j].led = -1;
                 }

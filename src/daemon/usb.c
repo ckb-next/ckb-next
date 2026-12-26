@@ -35,11 +35,12 @@ const dpi_list mouse_dpi_list[] = {
     { P_IRONCLAW, 18000 },
     { P_NIGHTSWORD, 18000},
     { P_IRONCLAW_W_U, 18000 },
-    { P_SCIMITAR_ELITE_W_U , 26000 },
     { P_HARPOON_WL_U, 10000 },
     { P_DARK_CORE_RGB_PRO, 18000 },
     { P_DARK_CORE_RGB_PRO_SE, 18000 },
     { P_GLAIVE_PRO, 16000 },
+    { P_SCIMITAR_ELITE_BRAGI, 18000 },
+    { P_SCIMITAR_ELITE_W_U, 26000 },
     { 0, 0 }, // Keep last and do not remove
 };
 
@@ -79,6 +80,9 @@ const device_desc models[] = {
     { V_CORSAIR, P_K70_TKL_CHAMP_OPTIC, },
     { V_CORSAIR, P_K70_PRO, },
     { V_CORSAIR, P_K70_PRO_OPTIC, },
+    { V_CORSAIR, P_K70_CORE_RGB, },
+    { V_CORSAIR, P_K70_CORE_RGB_2, },
+    { V_CORSAIR, P_K70_CORE_RGB_3, },
     { V_CORSAIR, P_K90_LEGACY, },
     { V_CORSAIR, P_K95, },
     { V_CORSAIR, P_K95_LEGACY, },
@@ -107,8 +111,6 @@ const device_desc models[] = {
     { V_CORSAIR, P_SCIMITAR, },
     { V_CORSAIR, P_SCIMITAR_PRO, },
     { V_CORSAIR, P_SCIMITAR_ELITE, },
-    { V_CORSAIR, P_SCIMITAR_ELITE_W_U, },
-    { V_CORSAIR, P_SCIMITAR_ELITE_W_D, },
     { V_CORSAIR, P_SABRE_O2, },
     { V_CORSAIR, P_HARPOON, },
     { V_CORSAIR, P_HARPOON_PRO, },
@@ -130,6 +132,9 @@ const device_desc models[] = {
     { V_CORSAIR, P_HARPOON_WL_U, },
     { V_CORSAIR, P_HARPOON_WL_D, },
     { V_CORSAIR, P_GLAIVE_PRO, },
+    { V_CORSAIR, P_SCIMITAR_ELITE_BRAGI, },
+    { V_CORSAIR, P_SCIMITAR_ELITE_W_U, },
+    { V_CORSAIR, P_SCIMITAR_ELITE_W_D, },
     // Mousepads
     { V_CORSAIR, P_POLARIS, },
     { V_CORSAIR, P_MM700, },
@@ -200,7 +205,7 @@ const char* vendor_str(ushort vendor){
 const char* product_str(ushort product){
     if(product == P_K100_OPTICAL || product == P_K100_MECHANICAL || product == P_K100_OPTICAL_VARIANT)
         return "k100";
-    if(product == P_K95_LEGACY)
+    if(product == P_K95_LEGACY || product == P_K90_LEGACY)
         return "k95l";
     if(product == P_K95)
         return "k95";
@@ -214,6 +219,8 @@ const char* product_str(ushort product){
         return "k70tkl";
     if(product == P_K70_PRO || product == P_K70_PRO_OPTIC)
         return "k70pro";
+    if(product == P_K70_CORE_RGB || product == P_K70_CORE_RGB_2 || product == P_K70_CORE_RGB_3)
+        return "k70_core_rgb";
     if(product == P_K68 || product == P_K68_NRGB)
         return "k68";
     if(product == P_K65 || product == P_K65_LEGACY || product == P_K65_LUX || product == P_K65_RFIRE)
@@ -250,7 +257,7 @@ const char* product_str(ushort product){
         return "m65e";
     if(product == P_SABRE_O || product == P_SABRE_L || product == P_SABRE_N || product == P_SABRE_O2)
         return "sabre";
-    if(product == P_SCIMITAR || product == P_SCIMITAR_PRO || product == P_SCIMITAR_ELITE || product == P_SCIMITAR_ELITE_W_D ||product == P_SCIMITAR_ELITE_W_U )
+    if(product == P_SCIMITAR || product == P_SCIMITAR_PRO || product == P_SCIMITAR_ELITE || product == P_SCIMITAR_ELITE_BRAGI || product == P_SCIMITAR_ELITE_W_U || product == P_SCIMITAR_ELITE_W_D)
         return "scimitar";
     if(product == P_HARPOON || product == P_HARPOON_PRO)
         return "harpoon";
@@ -284,49 +291,43 @@ const char* product_str(ushort product){
     return "";
 }
 
-/// brief .
-///
-/// \brief get_vtable returns the correct vtable pointer
-/// \param vendor short usb vendor ID
-/// \param product short usb product ID
-/// \return Depending on the type and model, the corresponding vtable pointer is returned (see below)
-///
-/// At present, we have three different vtables:
-/// - \c vtable_mouse is used for all mouse types. This may be wrong with some newer mice?
-/// - \c vtable_keyboard is used for all RGB Keyboards.
-/// - \c vtable_keyboard_nonrgb for all the rest.
-///
-/// \todo Is the last point really a good decision and always correct?
-///
 static const devcmd* get_vtable(usbdevice* kb){
-    ushort vendor = kb->vendor;
-    ushort product = kb->product;
-    if(kb->protocol == PROTO_BRAGI) {
+    switch(kb->protocol){
+    case PROTO_BRAGI:
         if(IS_DONGLE(kb))
             return &vtable_bragi_dongle;
-        else if(IS_MOUSE(vendor, product))
+        else if(IS_MOUSE_DEV(kb))
             return &vtable_bragi_mouse;
-        else if(IS_MOUSEPAD(vendor, product))
+        else if(IS_MOUSEPAD_DEV(kb))
             return &vtable_bragi_mousepad;
         else
             return &vtable_bragi_keyboard;
-    } else if(IS_MOUSE(vendor, product)) {
-        if(IS_LEGACY(vendor, product))
+        break;
+    case PROTO_LEGACY:
+        if(IS_MOUSE_DEV(kb))
             return &vtable_mouse_legacy;
-        else if(IS_WIRELESS(vendor, product))
-            return &vtable_mouse_wireless;
         else
-            return &vtable_mouse;
-    } else if(IS_MOUSEPAD(vendor, product) || product == P_ST100) {
-        return &vtable_mousepad;
-    } else {
-        if(IS_LEGACY(vendor, product))
             return &vtable_keyboard_legacy;
-        else if(IS_WIRELESS(vendor, product))
-            return &vtable_keyboard_wireless;
-        else
-            return &vtable_keyboard;
+        break;
+    case PROTO_NXP:
+        if(IS_MOUSE_DEV(kb)) {
+            if(IS_WIRELESS_DEV(kb))
+                return &vtable_mouse_wireless;
+            else
+                return &vtable_mouse;
+        } else if(IS_MOUSEPAD_DEV(kb) || kb->product == P_ST100) {
+            return &vtable_mousepad;
+        } else {
+            if(IS_WIRELESS_DEV(kb))
+                return &vtable_keyboard_wireless;
+            else
+                return &vtable_keyboard;
+        }
+        break;
+    default:
+        ckb_fatal("ckb%d: Unknown protocol for device", INDEX_OF(kb, keyboard));
     }
+    return NULL;
 }
 
 // USB device main loop
@@ -369,11 +370,19 @@ cleanup:
 void fill_usbdevice_protocol(usbdevice* kb){
     if(USES_BRAGI(kb->vendor, kb->product))
         kb->protocol = PROTO_BRAGI;
+    else if(IS_LEGACY_DEV(kb))
+        kb->protocol = PROTO_LEGACY;
+    else
+        kb->protocol = PROTO_NXP;
 
     if(USES_BRAGI_JUMBO(kb->vendor, kb->product))
         kb->out_ep_packet_size = BRAGI_JUMBO_SIZE;
+    else if(USES_BRAGI_LARGE(kb->vendor, kb->product))
+        kb->out_ep_packet_size = BRAGI_LARGE_SIZE;
     else
         kb->out_ep_packet_size = MSG_SIZE;
+
+    ckb_info("ckb%d: Adding device with protocol %d", INDEX_OF(kb, keyboard), (int)kb->protocol);
 }
 
 /// brief .
@@ -428,7 +437,7 @@ static void* _setupusb(void* context){
     vt = &kb->vtable;
 
     if(!(IS_DONGLE(kb) && kb->protocol == PROTO_BRAGI))
-        kb->features = (IS_LEGACY(vendor, product) ? FEAT_STD_LEGACY : FEAT_STD_RGB) & features_mask;
+        kb->features = (IS_LEGACY_DEV(kb) ? FEAT_STD_LEGACY : FEAT_STD_RGB) & features_mask;
     if(SUPPORTS_ADJRATE(kb))
         kb->features |= FEAT_ADJRATE;
     if(IS_MONOCHROME(vendor, product))
@@ -607,7 +616,7 @@ int revertusb(usbdevice* kb){
         return 0;
 
     // FIXME: This should be moved to a device-specific function
-    if(IS_LEGACY_DEV(kb)){
+    if(kb->protocol == PROTO_LEGACY){
         nk95cmd(kb, NK95_HWON);
         return 0;
     }

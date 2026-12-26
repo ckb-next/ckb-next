@@ -32,7 +32,7 @@ QStringList AnimScript::paths(){
     // Path for when running the GUI from the build dir
 #ifdef Q_OS_LINUX
     QString appDirPath =  QCoreApplication::applicationDirPath();
-    if(!appDirPath.startsWith("/usr"))
+    if(QDir(appDirPath).exists("ckb_next_bin_build_dir_here"))
         list << appDirPath;
 #endif
     list << QDir::toNativeSeparators(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation).append("/ckb-next/animations"));
@@ -447,9 +447,9 @@ void AnimScript::readProcess(){
         }
         if(line.startsWith("argb ")){
             // Add a color to the buffer
-            char keyName[31];
+            char keyName[N_KEYNAME_LENGTH];
             QRgb keyColor = 0;
-            if(sscanf(line, "argb %30s %x", keyName, &keyColor) != 2)
+            if(sscanf(line, "argb %" N_SCANF_KEYNAME "s %x", keyName, &keyColor) != 2)
                 continue;
             QRgb* inMap = _colorBuffer.colorForName(keyName);
             if(!inMap)

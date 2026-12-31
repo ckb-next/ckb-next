@@ -1290,6 +1290,27 @@ const unsigned char scimitar_bragi_lut[BRAGI_THREE_BYTE_MOUSE_BUTTONS] = {
     0x13,
 };
 
+// Same as scimitar_bragi_lut, but there is only a single DPI button, so report it as dpiup
+const unsigned char scimitar_elite_wl_lut[BRAGI_THREE_BYTE_MOUSE_BUTTONS] = {
+    0x00,
+    0x01,
+    0x02,
+    0x05, // DPI
+    0x06, // Unused, but needs to be unique so that it doesn't undo another button
+    0x08,
+    0x09,
+    0x0A,
+    0x0B,
+    0x0C,
+    0x0D,
+    0x0E,
+    0x0F,
+    0x10,
+    0x11,
+    0x12,
+    0x13,
+};
+
 void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char* urbinput){
     // Increment this only once, as the loop below will increment it the first time as well
     // to skip the 00 02 header.
@@ -1308,10 +1329,9 @@ void corsair_bragi_mousecopy(usbdevice* kb, usbinput* input, const unsigned char
             lut = harpoon_wl_lut;
         else if(kb->vendor == V_CORSAIR && kb->product == P_M55_RGB_PRO)
             lut = m55_wl_lut;
-    } else if (kb->vendor == V_CORSAIR && (kb->product == P_SCIMITAR_ELITE_BRAGI)) {
+    } else if (kb->vendor == V_CORSAIR && (kb->product == P_SCIMITAR_ELITE_BRAGI || kb->product == P_SCIMITAR_ELITE_W_U)) {
         buttons = BRAGI_THREE_BYTE_MOUSE_BUTTONS;
-        if(kb->vendor == V_CORSAIR && kb->product == P_SCIMITAR_ELITE_BRAGI)
-            lut = scimitar_bragi_lut;
+        lut = (kb->product == P_SCIMITAR_ELITE_W_U) ? scimitar_elite_wl_lut : scimitar_bragi_lut;
     }
 
     for(int bit = 0; bit < buttons; bit++){

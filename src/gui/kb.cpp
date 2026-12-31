@@ -120,7 +120,21 @@ Kb::Kb(QObject *parent, const QString& path) :
     if(!_maxDpi)
         _maxDpi = 12000;
 
-    prefsPath = "Devices/" + usbSerial;
+    // A wireless device connected through a dongle can't report its USB serial, so the daemon names it "<vid>:<pid>-NoID".
+    // Remember the real serial whenever the device is connected directly, and use it for the dongle connection too,
+    // so that both connection modes share the same profiles and settings.
+    settingsSerial = usbSerial;
+    if(features.contains("wireless")){
+        if(usbSerial.endsWith("-NOID")){
+            const QString linked = CkbSettings::get("Program/LinkedSerials/" + usbSerial.left(usbSerial.length() - 5)).toString();
+            if(!linked.isEmpty())
+                settingsSerial = linked;
+        } else if(productID) {
+            CkbSettings::set("Program/LinkedSerials/" + QString("1B1C:%1").arg(productID, 4, 16, QChar('0')).toUpper(), usbSerial);
+        }
+    }
+
+    prefsPath = "Devices/" + settingsSerial;
 
     hwModeCount = (_model == KeyMap::K95) ? 3 : 1;
     // Open cmd in non-blocking mode so that it doesn't lock up if nothing is reading

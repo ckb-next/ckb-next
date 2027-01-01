@@ -1,8 +1,16 @@
 ---
 inputs:
+  image:
+    description: Container image the job runs in
+    required: true
+
+  compiler:
+    description: Compiler to install (`GNU` or `LLVM`)
+    required: true
+
   alpine-build-dependencies:
     default: >-
-      make
+      build-base
       cmake
       eudev-dev
       pulseaudio-dev
@@ -52,6 +60,27 @@ inputs:
     default: >-
       rpm-build
 
+  opensuse-build-dependencies:
+    default: >-
+      cmake
+      libdbusmenu-qt5-devel
+      libpulse-devel
+      libqt5-linguist-devel
+      libqt5-qtbase-devel
+      libqt5-qtx11extras-devel
+      libudev-devel
+      libxcb-devel
+      linux-glibc-devel
+      make
+      quazip-qt5-devel
+      systemd-devel
+      xcb-util-wm-devel
+      zlib-devel
+
+  opensuse-package-dependencies:
+    default: >-
+      rpm-build
+
   rhel-build-dependencies:
     default: >-
       cmake3
@@ -73,22 +102,7 @@ inputs:
     default: >-
       rpm-build
 
-  ubuntu-qt5-build-dependencies:
-    default: >-
-      cmake
-      libdbusmenu-qt5-dev
-      libpulse-dev
-      libqt5x11extras5-dev
-      libquazip5-dev
-      libudev-dev
-      libxcb-ewmh-dev
-      libxcb-screensaver0-dev
-      libxcb1-dev
-      qtbase5-dev
-      qttools5-dev
-      zlib1g-dev
-
-  ubuntu-qt6-build-dependencies:
+  ubuntu-build-dependencies:
     default: >-
       build-essential
       cmake
@@ -114,58 +128,71 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install Dependencies (AlmaLinux/Amazon Linux/Rocky Linux)
+    - name: Install Dependencies (AlmaLinux 9/Amazon Linux/Rocky Linux 9)
       uses: ./.github/actions/dependencies/install/yum
       with:
+        image: ${{ inputs.image }}
         dependencies: epel-release
         packages: >-
           ${{ inputs.rhel-build-dependencies }}
           ${{ inputs.rhel-package-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
       if: |
-        startsWith(matrix.image, 'almalinux:') ||
-        startsWith(matrix.image, 'amazonlinux:') ||
-        startsWith(matrix.image, 'rockylinux:')
+        startsWith(inputs.image, 'almalinux:9') ||
+        startsWith(inputs.image, 'amazonlinux:') ||
+        startsWith(inputs.image, 'rockylinux:9')
+
+    - name: Install Dependencies (AlmaLinux 10/Rocky Linux 10)
+      uses: ./.github/actions/dependencies/install/yum
+      with:
+        image: ${{ inputs.image }}
+        dependencies: epel-release
+        packages: >-
+          ${{ inputs.fedora-build-dependencies }}
+          ${{ inputs.fedora-package-dependencies }}
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
+      if: startsWith(inputs.image, 'almalinux:10') || startsWith(inputs.image, 'rockylinux:10')
 
     - name: Install Dependencies (Arch Linux)
       uses: ./.github/actions/dependencies/install/pacman
       with:
         packages: >-
           ${{ inputs.archlinux-build-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'gcc' }}
-      if: startsWith(matrix.image, 'archlinux:')
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'gcc' }}
+      if: startsWith(inputs.image, 'archlinux:')
 
     - name: Install Dependencies (Fedora)
       uses: ./.github/actions/dependencies/install/yum
       with:
+        image: ${{ inputs.image }}
         packages: >-
           ${{ inputs.fedora-build-dependencies }}
           ${{ inputs.fedora-package-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
-      if: startsWith(matrix.image, 'fedora:')
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
+      if: startsWith(inputs.image, 'fedora:')
 
-    - name: Install Dependencies (Ubuntu / Debian Qt5)
+    - name: Install Dependencies (openSUSE)
+      uses: ./.github/actions/dependencies/install/zypper
+      with:
+        packages: >-
+          ${{ inputs.opensuse-build-dependencies }}
+          ${{ inputs.opensuse-package-dependencies }}
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'gcc gcc-c++' }}
+      if: startsWith(inputs.image, 'opensuse/')
+
+    - name: Install Dependencies (Ubuntu / Debian)
       uses: ./.github/actions/dependencies/install/apt-get
       with:
         packages: >-
-          ${{ inputs.ubuntu-qt5-build-dependencies }}
+          ${{ inputs.ubuntu-build-dependencies }}
           ${{ inputs.ubuntu-package-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'g++ gcc' }}
-      if: (startsWith(matrix.image, 'ubuntu:') || startsWith(matrix.image, 'debian:')) && (matrix.image == 'ubuntu:22.04' || matrix.image == 'debian:11')
-
-    - name: Install Dependencies (Ubuntu / Debian Qt6)
-      uses: ./.github/actions/dependencies/install/apt-get
-      with:
-        packages: >-
-          ${{ inputs.ubuntu-qt6-build-dependencies }}
-          ${{ inputs.ubuntu-package-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'g++ gcc' }}
-      if: (startsWith(matrix.image, 'ubuntu:') || startsWith(matrix.image, 'debian:')) && matrix.image != 'ubuntu:22.04' && matrix.image != 'debian:11'
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'g++ gcc' }}
+      if: startsWith(inputs.image, 'ubuntu:') || startsWith(inputs.image, 'debian:')
 
     - name: Install Dependencies (Alpine)
       uses: ./.github/actions/dependencies/install/apk
       with:
         packages: >-
           ${{ inputs.alpine-build-dependencies }}
-          ${{ matrix.compiler == 'LLVM' && 'clang' || 'g++ gcc' }}
-      if: startsWith(matrix.image, 'alpine:')
+          ${{ inputs.compiler == 'LLVM' && 'clang' || 'g++ gcc' }}
+      if: startsWith(inputs.image, 'alpine:')

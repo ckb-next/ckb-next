@@ -12,18 +12,20 @@ jobs:
     strategy:
       matrix:
         image:
-          - 'archlinux:latest'
-          - 'rockylinux:8'
-          - 'rockylinux:9'
-          - 'debian:13'
-          - 'debian:12'
-          - 'fedora:42'
-          - 'fedora:41'
-          - 'fedora:rawhide'
-          - 'ubuntu:22.04'
-          - 'ubuntu:24.04'
-          - 'ubuntu:rolling'
-          - 'alpine:latest'
+          - "archlinux:latest"
+          - "rockylinux:9"
+          - "rockylinux:10"
+          - "almalinux:9"
+          - "almalinux:10"
+          - "opensuse/leap:16.1"
+          - "opensuse/tumbleweed:latest"
+          - "debian:13"
+          - "debian:12"
+          - "fedora:44"
+          - "fedora:45"
+          - "ubuntu:24.04"
+          - "ubuntu:26.04"
+          - "alpine:3.25"
         build_type:
           - Debug
         compiler:
@@ -36,25 +38,31 @@ jobs:
         CXX: ${{ matrix.compiler == 'LLVM' && 'clang++' || 'g++' }}
       image: ${{ matrix.image }}
     steps:
-      - name: Install `git`
+      - name: Install checkout requirements
         run: |
           if command -v apt-get &> /dev/null; then
-            apt-get --quiet --quiet update && apt-get --quiet --quiet install git
+            apt-get --quiet --quiet update && apt-get --quiet --quiet install git nodejs
           elif command -v pacman &> /dev/null; then
-            pacman --sync --refresh --sysupgrade --noconfirm git
+            pacman --sync --refresh --sysupgrade --noconfirm git nodejs
           elif command -v yum &> /dev/null; then
-            yum --assumeyes install git
+            yum --assumeyes install git nodejs
+          elif command -v zypper &> /dev/null; then
+            zypper --non-interactive install gawk git nodejs-default
           elif command -v apk &> /dev/null; then
-            apk add git bash
+            apk add git bash nodejs
           fi
 
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install dependencies
         uses: ./.github/actions/dependencies/install
+        with:
+          image: ${{ matrix.image }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Build `ckb-next`
         uses: ./.github/actions/cmake/build
@@ -68,6 +76,12 @@ jobs:
 
       - name: Package `ckb-next`
         uses: ./.github/actions/cmake/package
+        with:
+          image: ${{ matrix.image }}
 
       - name: Upload `ckb-next` package to workflow artifacts
         uses: ./.github/actions/upload-package
+        with:
+          image: ${{ matrix.image }}
+          compiler: ${{ matrix.compiler }}
+          build_type: ${{ matrix.build_type }}

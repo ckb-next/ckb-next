@@ -1,11 +1,18 @@
 ---
 inputs:
-  new_package_name:
-    default: ckb-next.${{ matrix.image }}.${{ matrix.compiler || 'GNU' }}.${{ matrix.build_type || 'Debug' }}
-    description: Name of package file (without suffix)
-    required: false
+  image:
+    description: Container image the job runs in
+    required: true
 
-  old_package_name:
+  compiler:
+    description: Compiler the package was built with
+    required: true
+
+  build_type:
+    description: CMake build type of the package
+    required: true
+
+  package_name:
     default: ckb-next
     description: Name of package file (without suffix)
     required: false
@@ -16,19 +23,19 @@ runs:
     - name: Rename package
       run: |
         mkdir -p /tmp/package
-        for OLD_PACKAGE_FILE in ${{ inputs.old_package_name }}.*; do
-          NEW_PACKAGE_FILE=$(echo ${OLD_PACKAGE_FILE} | sed -e 's/${{ inputs.old_package_name }}/${{ inputs.new_package_name }}/' -e 's/:/-/')
-          mv ${OLD_PACKAGE_FILE} /tmp/package/${NEW_PACKAGE_FILE}
+        NEW_PACKAGE_NAME=$(echo "${{ inputs.package_name }}.${{ inputs.image }}.${{ inputs.compiler }}.${{ inputs.build_type }}" | tr :/ -)
+        for PACKAGE_FILE in ${{ inputs.package_name }}.*; do
+          mv ${PACKAGE_FILE} /tmp/package/${NEW_PACKAGE_NAME}${PACKAGE_FILE#${{ inputs.package_name }}}
         done
       shell: bash --noprofile --norc -euxo pipefail {0}
       working-directory: build
 
     - name: Generate package name
-      run: 'echo "ARTIFACT_NAME=$(echo ${{ matrix.image }}-${{ matrix.compiler }} | tr : -)" >> $GITHUB_ENV'
+      run: 'echo "ARTIFACT_NAME=$(echo ${{ inputs.image }}-${{ inputs.compiler }} | tr :/ -)" >> $GITHUB_ENV'
       shell: bash --noprofile --norc -euxo pipefail {0}
 
     - name: Upload package
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: Packages-${{ env.ARTIFACT_NAME }}
         path: /tmp/package/*

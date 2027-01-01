@@ -1,5 +1,8 @@
 ---
 inputs:
+  image:
+    description: Container image the job runs in
+    required: true
   dependencies:
     description: List of package(s) to pre-install
     required: false
@@ -13,24 +16,17 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Enable PowerTools repository (AlmaLinux 8/Rocky Linux 8)
-      run: |
-        dnf --assumeyes install "dnf-command(config-manager)"
-        dnf config-manager --set-enabled powertools
-      shell: bash --noprofile --norc -euxo pipefail {0}
-      if: matrix.image == 'almalinux:8' || matrix.image == 'rockylinux:8'
-
-    - name: Enable CRB repository (AlmaLinux 9/Rocky Linux 9)
+    - name: Enable CRB repository (AlmaLinux/Rocky Linux)
       run: |
         dnf --assumeyes install "dnf-command(config-manager)"
         dnf config-manager --set-enabled crb
       shell: bash --noprofile --norc -euxo pipefail {0}
-      if: matrix.image == 'almalinux:9' || matrix.image == 'rockylinux:9'
+      if: startsWith(inputs.image, 'almalinux:') || startsWith(inputs.image, 'rockylinux:')
 
     - name: Enable EPEL repository (Amazon Linux 2)
       run: amazon-linux-extras install epel -y
       shell: bash --noprofile --norc -euxo pipefail {0}
-      if: matrix.image == 'amazonlinux:2' && contains(inputs.dependencies, 'epel-release')
+      if: inputs.image == 'amazonlinux:2' && contains(inputs.dependencies, 'epel-release')
 
     - name: Install dependency package(s)
       run: |

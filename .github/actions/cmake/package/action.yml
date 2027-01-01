@@ -1,4 +1,9 @@
 ---
+inputs:
+  image:
+    description: Container image the job runs in
+    required: true
+
 runs:
   using: composite
   steps:
@@ -13,17 +18,18 @@ runs:
       run: |
         echo "CPACK_OPTIONS=-G TGZ" >> ${GITHUB_ENV}
       shell: bash --noprofile --norc -euxo pipefail {0}
-      if: startsWith(matrix.image, 'archlinux:')
+      if: startsWith(inputs.image, 'archlinux:')
 
     - name: Use `RPM` generator
       run: |
         echo "CPACK_OPTIONS=-G RPM" >> ${GITHUB_ENV}
       shell: bash --noprofile --norc -euxo pipefail {0}
       if: |
-        startsWith(matrix.image, 'almalinux:') ||
-        startsWith(matrix.image, 'amazonlinux:') ||
-        startsWith(matrix.image, 'fedora:') ||
-        startsWith(matrix.image, 'rockylinux:')
+        startsWith(inputs.image, 'almalinux:') ||
+        startsWith(inputs.image, 'amazonlinux:') ||
+        startsWith(inputs.image, 'fedora:') ||
+        startsWith(inputs.image, 'opensuse/') ||
+        startsWith(inputs.image, 'rockylinux:')
 
     - name: Package
       run: cpack --config CPackConfig.cmake ${CPACK_OPTIONS:-}
